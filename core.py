@@ -51,6 +51,13 @@ class WebConfig:
 class AppConfig:
     debug: bool = os.getenv("FLASK_ENV", "development") == "development"
     port: int = int(os.getenv("PORT", "5000"))
+    # ChatGPT / LLM integration flags
+    chatgpt_enabled: bool = os.getenv("CHATGPT_ENABLED", "false").lower() == "true"
+    chatgpt_api_key: Optional[str] = os.getenv("OPENAI_API_KEY")
+    chatgpt_model: str = os.getenv("CHATGPT_MODEL", "gpt-3.5-turbo")
+    chatgpt_temperature: float = float(os.getenv("CHATGPT_TEMPERATURE", "0.5"))
+    chatgpt_max_tokens: int = int(os.getenv("CHATGPT_MAX_TOKENS", "450"))
+    chatgpt_blend_alpha: float = float(os.getenv("CHATGPT_BLEND_ALPHA", "0.7"))  # weight for model score in blending
     github: GitHubConfig = field(default_factory=GitHubConfig)
     ui: UIConfig = field(default_factory=UIConfig)
     cache: CacheConfig = field(default_factory=CacheConfig)

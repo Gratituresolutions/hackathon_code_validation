@@ -682,7 +682,91 @@
             font-weight: 600;
         }
 
-        
+        /* Detailed Review Styling */
+        .detailed-review-container {
+            background: #ffffff !important;
+            border-left: 4px solid #28a745 !important;
+            padding: 25px !important;
+            margin-top: 20px !important;
+            border-radius: 8px;
+        }
+
+        .detailed-review-content {
+            color: #333;
+            line-height: 1.8;
+            font-size: 15px;
+        }
+
+        .review-section-title {
+            color: #28a745;
+            font-size: 1.4em;
+            font-weight: 700;
+            margin: 25px 0 15px 0;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .review-section-title:first-child {
+            margin-top: 0;
+        }
+
+        .review-paragraph {
+            margin: 12px 0;
+            color: #444;
+            line-height: 1.7;
+        }
+
+        .review-list {
+            margin: 15px 0;
+            padding-left: 25px;
+            list-style-type: disc;
+        }
+
+        .review-list li {
+            margin: 8px 0;
+            color: #555;
+            line-height: 1.6;
+        }
+
+        .review-list li strong {
+            color: #333;
+            font-weight: 600;
+        }
+
+        .citation {
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+            color: #1565c0;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-family: 'SF Mono', 'Monaco', 'Cascadia Code', 'Courier New', monospace;
+            font-size: 0.85em;
+            font-weight: 600;
+            border: 1.5px solid #64b5f6;
+            display: inline-block;
+            margin: 0 2px;
+            box-shadow: 0 1px 3px rgba(21, 101, 192, 0.2);
+            transition: all 0.2s ease;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .citation:hover {
+            background: linear-gradient(135deg, #bbdefb 0%, #90caf9 100%);
+            border-color: #42a5f5;
+            box-shadow: 0 2px 6px rgba(21, 101, 192, 0.3);
+            transform: translateY(-1px);
+        }
+
+        .citation::before {
+            content: '📎';
+            margin-right: 4px;
+            font-size: 0.9em;
+        }
+
+        .detailed-review-content strong {
+            color: #28a745;
+            font-weight: 600;
+        }
         
     </style>
 </head>
@@ -866,6 +950,77 @@
             checkboxes.forEach(checkbox => checkbox.checked = false);
         }
         
+        // Convert markdown to HTML for better display
+        function renderMarkdown(markdown) {
+            if (!markdown) return '';
+            
+            let html = markdown;
+            
+            // First, handle citations before other processing
+            // Convert citations (file:line-line) to styled spans
+            html = html.replace(/'([^']+:\d+-\d+)'/g, '<code class="citation">$1</code>');
+            html = html.replace(/([a-zA-Z0-9_\/\.-]+:\d+-\d+)/g, '<code class="citation">$1</code>');
+            
+            // Convert headers (## 1. Title -> <h3>Title</h3>)
+            html = html.replace(/^##\s+(\d+)\.\s+(.+)$/gm, '<h3 class="review-section-title">$1. $2</h3>');
+            
+            // Convert bold (**text** -> <strong>text</strong>)
+            html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+            
+            // Split into lines for better processing
+            const lines = html.split('\n');
+            const processedLines = [];
+            let inList = false;
+            
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim();
+                
+                // Skip empty lines
+                if (!line) {
+                    if (inList) {
+                        processedLines.push('</ul>');
+                        inList = false;
+                    }
+                    processedLines.push('');
+                    continue;
+                }
+                
+                // Check if line is a list item
+                if (/^[-*]\s+/.test(line)) {
+                    if (!inList) {
+                        processedLines.push('<ul class="review-list">');
+                        inList = true;
+                    }
+                    const listContent = line.replace(/^[-*]\s+/, '');
+                    processedLines.push(`<li>${listContent}</li>`);
+                } else {
+                    if (inList) {
+                        processedLines.push('</ul>');
+                        inList = false;
+                    }
+                    // Check if line already has HTML tags (from headers or citations)
+                    if (line.startsWith('<')) {
+                        processedLines.push(line);
+                    } else {
+                        // Regular paragraph
+                        processedLines.push(`<p class="review-paragraph">${line}</p>`);
+                    }
+                }
+            }
+            
+            // Close any open list
+            if (inList) {
+                processedLines.push('</ul>');
+            }
+            
+            html = processedLines.join('\n');
+            
+            // Clean up multiple empty paragraphs
+            html = html.replace(/(<p class="review-paragraph"><\/p>\n)+/g, '');
+            
+            return html;
+        }
+        
         function displayResults(data) {
             console.log('displayResults called with data:', data);
             const results = document.getElementById('results');
@@ -1017,6 +1172,12 @@
                                         <ul class="risks-list">
                                             ${risks.map(risk => `<li>${risk}</li>`).join('')}
                                         </ul>
+                                    </div>
+                                ` : ''}
+                                ${details.detailed_review ? `
+                                    <div class="analysis-section-content detailed-review-container" style="border-left:4px solid #28a745; background:#ffffff; padding:20px; margin-top:15px;">
+                                        <h4 style="margin-bottom:20px; color:#28a745; font-size:1.3em;">📑 Detailed Review (with citations)</h4>
+                                        <div class="detailed-review-content">${renderMarkdown(details.detailed_review)}</div>
                                     </div>
                                 ` : ''}
                             </div>
